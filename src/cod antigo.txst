@@ -1,0 +1,257 @@
+/*
+* Original author and source:
+* https://github.com/TecoReacviteGaming/GTASA_CLEOVisualObject/blob/main/CLEO_VisualObject/main.cpp
+*/
+
+#include "main.h"
+#include "aml-psdk/game_sa/Events.h"
+#include "aml-psdk/game_sa/utils/OpcodeCaller.h"
+#include "hooks.h"
+#include "mod/logger.h"
+#include "modelLoader.h"
+#include "visualObject.h"
+
+#include "aml-psdk/game_sa/engine/ModelInfo.h"
+#include "aml-psdk/renderware/RpAtomic.h"
+#include "aml-psdk/game_sa/entity/Ped.h"
+#include "aml-psdk/game_sa/utils/OpcodeCaller_test.h"
+
+#include "menu/menu.h"
+IMenuSZK* menuSZK = nullptr;
+
+MYMODCFG(com.daniloszk.visualobjects_szk, Test SZK, 1.0, DaniloSZK)
+
+std::map<CPed*, PedData> pedData;
+
+inline void STORE_COORDS_FROM_ACTOR_WITH_OFFSET(int _char, float offsetX, float offsetY, float offsetZ, float* x, float* y, float* z)
+{
+    Command<0x04C4>(_char, offsetX, offsetY, offsetZ, x, y, z);
+}
+
+inline int GET_PLAYER_ACTOR()
+{
+    int player = 0;
+    int playerActor;
+    Command<0x01F5>(player, &playerActor);
+    return playerActor;
+}
+
+inline bool PLAYER_DEFINED()
+{
+    int player = 0;
+    bool result = Command<0x0256>(player);
+    return result;
+}
+
+bool PedExists(CPed* ped)
+{
+    return pedData.find(ped) != pedData.end();
+}
+
+void Test()
+{
+    //auto window = menuSZK->CreateWindow(300, 300, 800, "Menu de testes externo");
+
+    if(!PLAYER_DEFINED())
+    {
+        logger->Info("player is not defined");
+        return;
+    }
+
+    //
+
+    int modelId = 914;
+
+    Command<Commands::REQUEST_MODEL>(modelId);
+    Command<Commands::LOAD_ALL_MODELS_NOW>();
+
+    if (!Command<Commands::HAS_MODEL_LOADED>(modelId)) {
+        
+        logger->Info("model nao carregado");
+        return;
+    } else {
+        logger->Info("DIZ QUE FOI CARREGADO");
+    }
+
+    //
+
+    int playerActor = GET_PLAYER_ACTOR();
+
+    logger->Info("playerActor %d", playerActor);
+
+    float x, y, z;
+    STORE_COORDS_FROM_ACTOR_WITH_OFFSET(playerActor, 0, 0, 0, &x, &y, &z);
+
+    logger->Info("coords %f %f %f", x, y, z);
+    
+    int object;
+    Command<Commands::CREATE_OBJECT>(modelId, x, y, z, &object);
+
+    logger->Info("object %d", object);
+
+    //Command<Commands::SET_OBJECT_VISIBLE>(object, false);
+}
+
+
+void CreateObject(CPed* ped, int modelId)
+{
+    PedData& data = pedData[ped];
+
+    CBaseModelInfo* modelInfo = CModelInfo::ms_modelInfoPtrs[modelId];
+    int rwModelType = modelInfo->GetRwModelType();
+
+    if(rwModelType == 1)
+    {
+        RpAtomic* atomic = (RpAtomic*)modelInfo->m_pRwObject;
+
+        if(!atomic)
+        {
+            logger->Error("no atomic");
+            return;
+        }
+
+        modelInfo->AddRef();
+
+        RwFrame* rwFrame = RwFrameCreate();
+        RpAtomic* rpAtomic = RpAtomicClone(atomic);
+        RpAtomicSetFrame(rpAtomic, rwFrame);
+
+        VisualObject* visual = new VisualObject();
+        visual->frame = rwFrame;
+        visual->atomic = rpAtomic;
+        visual->ped = ped;
+        visual->boneId = 8; // 8 = head
+        visual->renderType = ATOMIC_RENDERER;
+
+        data.VisualObjects.push_back(visual);
+    }
+    else
+    {
+        RpClump* clump = (RpClump*)modelInfo->m_pRwObject;
+
+        if(!clump)
+        {
+            logger->Error("no clump");
+            return;
+        }
+
+        modelInfo->AddRef();
+
+        RpClump* rpClump =
+            (RpClump*)reinterpret_cast<CClumpModelInfo*>(modelInfo)->CreateInstance();
+
+        if(!rpClump)
+        {
+            logger->Error("failed to create clump instance");
+            return;
+        }
+
+        VisualObject* visual = new VisualObject();
+
+        visual->clump = rpClump;
+        visual->ped = ped;
+        visual->boneId = 8; // 8 = head
+        visual->renderType = CLUMP_RENDERER;
+
+        data.VisualObjects.push_back(visual);
+    }
+}
+
+ON_MOD_PRELOAD()
+{
+    logger->SetTag("VisualObjects-PSDK");
+
+    logger->Info("Mod preloaded");
+}
+
+void newObject(int modelId) {
+
+    if (!Command<Commands::HAS_MODEL_LOADED>(modelId)) {
+        
+        logger->Info("model nao carregado, carreagndo...");
+
+        Command<Commands::REQUEST_MODEL>(modelId);
+        Command<Commands::LOAD_ALL_MODELS_NOW>();
+    } else {
+        logger->Info("DIZ QUE FOI CARREGADO");
+    }
+    
+    // static int testObjectId = -1;
+
+    // if(testObjectId == -1)
+    // {
+    //     Command<Commands::CREATE_OBJECT>(modelId, 0.0f, 0.0f, 0.0f, &testObjectId);
+    //     Command<Commands::SET_OBJECT_VISIBLE>(testObjectId, false);
+    // }
+}
+
+ON_MOD_LOAD()
+{
+    logger->Info("Mod loaded");
+    
+    menuSZK = (IMenuSZK*)GetInterface("menuSZK_v2");
+
+    if(menuSZK == nullptr)
+    {
+        logger->Error("MenuSZK interface was not found. Do you have it installed?");
+    }
+
+    if(menuSZK)
+    {
+        menuSZK->AddScript("Visual Objects", Test);
+    }
+
+    Events::gameProcessEvent += []()
+    {
+        int playerActor = -1;
+
+        bool result = Command<Commands::GET_PLAYER_CHAR>(
+            0,
+            &playerActor
+        );
+
+        logger->Info(
+            "result=%d actor=%d",
+            result,
+            playerActor
+        );
+    };
+
+    // Events::vehicleRenderEvent += [](CVehicle* vehicle){ 
+
+    //     //newObject(914);
+    // };
+
+    // Events::processScriptsEvent += []() {
+    //     //logger->Info("processScriptsEvent");
+    //     //ModelLoader::Process();
+    //     //logger->Info("processScriptsEvent end");
+    // };
+
+    // Events::pedCtorEvent += [](CPed* ped)
+    // {
+    //     logger->Info("ctor chaamado");
+
+    //     PedData& data = pedData[ped];
+
+    //     int modelId = 1224;
+        
+    //     // ModelLoader::LoadModel(modelId, [ped, modelId]() {
+    //     //     if(PedExists(ped))
+    //     //         CreateObject(ped, modelId);
+    //     // });
+    // };
+
+    // Events::pedDtorEvent.before += [](CPed* ped)
+    // {
+    //     logger->Info("dtor chaamdo");
+
+    //     auto it = pedData.find(ped);
+
+    //     if(it == pedData.end())
+    //         return;
+
+    //     pedData.erase(it);
+    // };
+
+}

@@ -1,0 +1,94 @@
+  Events::pedRenderEvent.after += [](CPed* ped)
+    {
+        //logger->Info("render");
+
+        auto it = pedData.find(ped);
+
+        if(it == pedData.end())
+        {
+            logger->Info("Esse ped nao tem data");
+            return;
+        }
+        
+        auto data = it->second;
+
+        return;
+
+        //
+
+        newObject(914);
+
+        return;
+
+        if(data.VisualObjects.size() == 0)
+        {
+            logger->Info("nenhum criado ainda, criando");
+
+            CreateObject(ped, 914);
+        }
+
+        //
+
+
+        if(data.VisualObjects.size() > 0)
+        {
+            logger->Info("tem objetos!");
+
+            if (ped->m_pRwObject)
+            {
+                logger->Info("3");
+
+                for (VisualObject* visual : data.VisualObjects)
+                {
+                    logger->Info("renderizando visual objecet");
+
+                    if (visual->isVisible)
+                    {
+                        // if (visual->hideIfCar && visual->ped->bInVehicle) continue;
+                        // if (visual->hideIfDead && visual->ped->m_fHealth <= 0.0f) continue;
+                        // if (visual->hideIfWeapon && visual->ped->m_nSelectedWepSlot > 0) continue;
+                        
+                        RpClump* clump = visual->clump;
+                        RpAtomic* atomic = visual->atomic;
+                        RwFrame* frame = visual->frame;
+                        if (clump && visual->renderType == CLUMP_RENDERER) frame = (RwFrame*)clump->object.parent;
+                        
+                        RpHAnimHierarchy* hierarchy = GetAnimHierarchyFromSkinClump(visual->ped->m_pRwClump);
+                        RwMatrix* boneMatrix = &hierarchy->pMatrixArray[RpHAnimIDGetIndex(hierarchy, visual->boneId)];
+                        memcpy(&frame->modelling, boneMatrix, sizeof(frame->modelling));
+                        RwV3d pointsIn = { visual->offset.x, visual->offset.y, visual->offset.z };
+                        RwV3dTransformPoints(&pointsIn, &pointsIn, 1, boneMatrix);
+                        frame->modelling.pos = pointsIn;
+                        if (visual->rot.x != 0.0f || visual->rot.y != 0.0f || visual->rot.z != 0.0f)
+                        {
+                            CVector rotX(1.0f, 0.0f, 0.0f);
+                            RwFrameRotate(frame, &rotX, visual->rot.x, rwCOMBINEPRECONCAT);
+                            CVector rotY(0.0f, 1.0f, 0.0f);
+                            RwFrameRotate(frame, &rotY, visual->rot.y, rwCOMBINEPRECONCAT);
+                            CVector rotZ(0.0f, 0.0f, 1.0f);
+                            RwFrameRotate(frame, &rotZ, visual->rot.z, rwCOMBINEPRECONCAT);
+                        }
+                        if (visual->scale.x != 1.0f || visual->scale.y != 1.0f || visual->scale.z != 1.0f)
+                        {
+                            CVector scale(visual->scale.x, visual->scale.y, visual->scale.z);
+                            RwFrameScale(frame, &scale, rwCOMBINEPRECONCAT);
+                        }
+                        // if (visual->dist.x != 0.0f) frame->modelling.at.x = visual->dist.x;
+                        // if (visual->dist.y != 0.0f) frame->modelling.at.z = visual->dist.y;
+                        // if (visual->dist.z != 0.0f) frame->modelling.pos.x = visual->dist.z; // bug?
+                        // if (visual->dist.w != 0.0f) frame->modelling.pos.y = visual->dist.w; // bug?
+                        RwFrameUpdateObjects(frame);
+                        
+                        if (clump && visual->renderType == CLUMP_RENDERER)
+                        {
+                            RpClumpRender(clump);
+                        }
+                        else
+                        {
+                            if (atomic && visual->renderType == ATOMIC_RENDERER) atomic->renderCallBack(atomic);
+                        }
+                    }
+                }
+            }
+        }
+    };
