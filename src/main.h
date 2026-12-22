@@ -9,16 +9,14 @@
 
 #include "rw/rphanim.h"
 
-
-
 //struct VisualObject;
 
 // class PedData
 // {
-    // public:
-    //     std::vector<VisualObject*> VisualObjects;
-    // };
-    
+// public:
+//     std::vector<VisualObject*> VisualObjects;
+// };
+
 inline uintptr_t pGTASA;
 inline void* hGTASA;
 

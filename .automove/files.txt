@@ -1,0 +1,3 @@
+libs/arm64-v8a/libVisualObjectsSZK_64.so > mods/libVisualObjectsSZK_64.so
+libs/armeabi-v7a/libVisualObjectsSZK.so > mods/libVisualObjectsSZK.so
+GAME_FOLDER/mods/ > mods/

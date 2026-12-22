@@ -10,9 +10,12 @@ else
     LOCAL_MODULE := VisualObjectsSZK_64
 endif
 
-LOCAL_SRC_FILES := $(wildcard mod/*.cpp)
-LOCAL_SRC_FILES += $(wildcard src/*.cpp)
+rwildcard = $(foreach d,$(wildcard $(1)/*),$(call rwildcard,$(d),$(2)) $(filter $(subst *,%,$(2)),$(d)))
 
+# src/ (recursivo) + aml/mod/ ; caminhos relativos a LOCAL_PATH
+LOCAL_SRC_FILES := $(patsubst $(LOCAL_PATH)/%,%,$(call rwildcard,$(LOCAL_PATH)/src,*.cpp) $(wildcard $(LOCAL_PATH)/aml/mod/*.cpp))
+
+LOCAL_C_INCLUDES += $(LOCAL_PATH) $(LOCAL_PATH)/include $(LOCAL_PATH)/aml
 
 LOCAL_CXXFLAGS += -O2 -DNDEBUG -std=c++17
 

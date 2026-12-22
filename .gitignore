@@ -401,3 +401,5 @@ FodyWeavers.xsd
 libs/**
 .vscode/
 *.bak
+
+.env

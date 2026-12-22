@@ -1,0 +1,34 @@
+{
+    "GAME_FOLDER/mods//data/visualObjects/models/textures (install manually)/bag.png":  {
+                                                                                            "LastWriteTime":  639255287345885457,
+                                                                                            "Length":  584438
+                                                                                        },
+    "libs/armeabi-v7a/libVisualObjectsSZK.so":  {
+                                                    "LastWriteTime":  639335551454404551,
+                                                    "Length":  1003060
+                                                },
+    "GAME_FOLDER/mods//data/visualObjects/models/bag1.dff":  {
+                                                                 "LastWriteTime":  639334865438913660,
+                                                                 "Length":  18388
+                                                             },
+    "GAME_FOLDER/mods//data/visualObjects/models/textures (install manually)/bag_2.png":  {
+                                                                                              "LastWriteTime":  639255287346655455,
+                                                                                              "Length":  154715
+                                                                                          },
+    "libs/arm64-v8a/libVisualObjectsSZK_64.so":  {
+                                                     "LastWriteTime":  639335551454594722,
+                                                     "Length":  1536568
+                                                 },
+    "GAME_FOLDER/mods//data/visualObjects/models/helmet1.dff":  {
+                                                                    "LastWriteTime":  639255325026005682,
+                                                                    "Length":  7505
+                                                                },
+    "GAME_FOLDER/mods//data/visualObjects/models/textures (install manually)/helmetmod_1.png":  {
+                                                                                                    "LastWriteTime":  639255279613701658,
+                                                                                                    "Length":  12998
+                                                                                                },
+    "GAME_FOLDER/mods//data/visualObjects/models/textures (install manually)/bag_colors.png":  {
+                                                                                                   "LastWriteTime":  639255306782241285,
+                                                                                                   "Length":  230547
+                                                                                               }
+}
